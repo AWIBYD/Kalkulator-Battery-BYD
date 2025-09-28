@@ -1,0 +1,401 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Kalkulator Baterai BYD</title>
+<!-- Load Tailwind CSS -->
+<script src="https://cdn.tailwindcss.com"></script>
+<style>
+/* Custom styles for a better look */
+body {
+font-family: 'Inter', sans-serif;
+background-color: #f0f4f8;
+}
+.card {
+background-color: #ffffff;
+box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.1), 0 8px 10px -6px rgba(0, 0, 0, 0.1);
+border-radius: 1.5rem; /* rounded-3xl */
+border: 1px solid #e2e8f0;
+}
+.byd-color {
+background-color: #0d83e2; /* BYD Blue */
+}
+.byd-text-color {
+color: #0d83e2;
+}
+/* Styling untuk input persentase agar berdampingan di mobile */
+.percent-group > input {
+flex-grow: 1;
+}
+</style>
+</head>
+<body class="p-4 sm:p-8">
+<div id="app" class="max-w-xl mx-auto">
+
+<!-- Header -->
+<header class="text-center mb-8">
+<h1 class="text-3xl font-extrabold text-gray-900 byd-text-color">Kalkulator Biaya BYD</h1>
+<p class="text-gray-500 mt-1">Hitung biaya dan waktu pengisian untuk mobil listrik Anda.</p>
+</header>
+
+<!-- Main Card Container -->
+<div class="card p-6 sm:p-8">
+<h2 class="text-xl font-semibold mb-6 text-gray-800 border-b pb-3">Data Mobil & Pengisian</h2>
+
+<!-- Input Form -->
+<div class="space-y-4">
+
+<!-- Pilihan Model Mobil BYD -->
+<div class="input-group">
+<label for="car-model" class="block text-sm font-medium text-gray-700">Pilih Tipe Mobil BYD</label>
+<select id="car-model" onchange="updateCarData()" class="mt-1 block w-full rounded-lg border-gray-300 shadow-sm p-3 focus:ring-byd-color focus:border-byd-color border">
+<option value="custom" disabled selected>-- Pilih atau Masukkan Data Manual --</option>
+
+<option value="atto1_dynamic">BYD Atto 1 Dynamic (Standard Range)</option>
+<option value="atto1_premium">BYD Atto 1 Premium (Long Range)</option>
+
+<option value="atto3_superior">BYD Atto 3 Superior</option>
+<option value="atto3_advanced">BYD Atto 3 Advanced</option>
+
+<option value="dolphin_premium">BYD Dolphin Premium Extended Range</option>
+<option value="dolphin_dynamic">BYD Dolphin Dynamic Standard Range</option>
+
+<option value="seal_performance">BYD Seal Performance (AWD)</option>
+
+<option value="sealion7_premium">BYD Seal Lion 7 Premium</option>
+<option value="sealion7_performance">BYD Seal Lion 7 Performance</option>
+
+<option value="denzad9_adv_fwd">DENZA D9 Advanced FWD</option>
+
+<option value="byd_m6_superior">BYD M6 Superior</option>
+
+<option value="custom">Data Manual (Ketik Sendiri)</option>
+</select>
+</div>
+
+<!-- Kapasitas Baterai & Jarak Tempuh -->
+<div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+<div class="input-group">
+<label for="capacity" class="block text-sm font-medium text-gray-700">Kapasitas Baterai (kWh)</label>
+<input type="number" id="capacity" value="60.48" min="0" step="0.01" class="mt-1 block w-full rounded-lg border-gray-300 shadow-sm p-3 focus:ring-byd-color focus:border-byd-color border" placeholder="Contoh: 60.48">
+</div>
+<div class="input-group">
+<label for="range" class="block text-sm font-medium text-gray-700">Jarak Tempuh Penuh (km)</label>
+<input type="number" id="range" value="480" min="0" class="mt-1 block w-full rounded-lg border-gray-300 shadow-sm p-3 focus:ring-byd-color focus:border-byd-color border" placeholder="Contoh: 480">
+</div>
+</div>
+
+<hr class="border-gray-200">
+
+<!-- Pilihan Sumber Charging -->
+<div class="input-group">
+<label for="charge-source" class="block text-sm font-medium text-gray-700">Sumber Pengisian</label>
+<select id="charge-source" onchange="toggleInputs(); calculateBatteryData();" class="mt-1 block w-full rounded-lg border-gray-300 shadow-sm p-3 focus:ring-byd-color focus:border-byd-color border">
+<option value="home">Home Charging (AC)</option>
+<option value="spklu">SPKLU (DC Fast Charging)</option>
+</select>
+</div>
+
+<!-- Grup Tarif & Daya Charger -->
+<div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+<!-- Tarif Listrik Home Charging - VISIBLE BY DEFAULT -->
+<div id="home-rate-group" class="input-group">
+<label for="rate-home" class="block text-sm font-medium text-gray-700">Tarif Rumah / kWh (Rp)</label>
+<input type="number" id="rate-home" value="1444.70" min="0" step="0.01" class="mt-1 block w-full rounded-lg border-gray-300 shadow-sm p-3 focus:ring-byd-color focus:border-byd-color border" placeholder="Contoh: 1444.70">
+</div>
+
+<!-- Tarif Listrik SPKLU - HIDDEN BY DEFAULT -->
+<div id="spklu-rate-group" class="input-group hidden">
+<label for="rate-spklu" class="block text-sm font-medium text-gray-700">Tarif SPKLU / kWh (Rp)</label>
+<input type="number" id="rate-spklu" value="2500.00" min="0" step="0.01" class="mt-1 block w-full rounded-lg border-gray-300 shadow-sm p-3 focus:ring-byd-color focus:border-byd-color border" placeholder="Contoh: 2500.00">
+</div>
+
+<!-- Daya Charger AC (Home) - VISIBLE BY DEFAULT -->
+<div id="home-power-group" class="input-group">
+<label for="charger-power-home" class="block text-sm font-medium text-gray-700">Daya Charger AC (kW)</label>
+<input type="number" id="charger-power-home" value="7.0" min="0.1" step="0.1" class="mt-1 block w-full rounded-lg border-gray-300 shadow-sm p-3 focus:ring-byd-color focus:border-byd-color border" placeholder="Contoh: 7.0">
+</div>
+
+<!-- Daya Charger DC (SPKLU) - HIDDEN BY DEFAULT -->
+<div id="spklu-power-group" class="input-group hidden">
+<label for="charger-power-spklu" class="block text-sm font-medium text-gray-700">Daya Charger DC (kW)</label>
+<input type="number" id="charger-power-spklu" value="50.0" min="0.1" step="0.1" class="mt-1 block w-full rounded-lg border-gray-300 shadow-sm p-3 focus:ring-byd-color focus:border-byd-color border" placeholder="Contoh: 50.0">
+</div>
+</div>
+
+<!-- Persentase Isi Ulang -->
+<div class="input-group">
+<label for="charge_percent" class="block text-sm font-medium text-gray-700">Persentase Isi Ulang (Mulai & Selesai)</label>
+<div class="flex items-center mt-1 percent-group">
+<input type="number" id="charge_percent_start" value="20" min="0" max="100" class="rounded-l-lg border-gray-300 shadow-sm p-3 focus:ring-byd-color focus:border-byd-color border" placeholder="Mulai (%)">
+<span class="p-3 bg-gray-100 border-t border-b text-gray-600">ke</span>
+<input type="number" id="charge_percent_end" value="80" min="0" max="100" class="rounded-r-lg border-gray-300 shadow-sm p-3 focus:ring-byd-color focus:border-byd-color border" placeholder="Selesai (%)">
+</div>
+</div>
+
+</div>
+
+<!-- Calculation Button -->
+<button id="calculate-btn" onclick="calculateBatteryData()" class="mt-6 w-full byd-color text-white py-3 rounded-xl font-bold text-lg hover:bg-blue-700 transition duration-300 shadow-lg shadow-blue-500/50">
+Hitung Sekarang
+</button>
+
+<!-- Results Section: Ditambahkan class 'hidden' di sini -->
+<div id="results" class="mt-8 pt-6 border-t border-dashed border-gray-300 hidden">
+<h2 class="text-xl font-semibold mb-4 byd-text-color">Hasil Perhitungan</h2>
+<div class="space-y-3">
+
+<!-- Energi yang Diisi -->
+<div class="result-box bg-gray-100 p-4 rounded-xl flex justify-between items-center border border-gray-300">
+<span class="text-sm font-medium text-gray-700">🔋 Energi yang Diisi (Net)</span>
+<span id="result-energy-charged" class="text-xl font-extrabold text-gray-800">0.00 kWh</span>
+</div>
+
+<div class="result-box bg-green-50 p-4 rounded-xl flex justify-between items-center border border-green-200">
+<span class="text-sm font-medium text-gray-700">💰 Biaya Pengisian (<span id="charge-span-text">20% ke 80%</span>):</span>
+<span id="result-cost" class="text-xl font-extrabold text-green-700">Rp 0</span>
+</div>
+
+<div class="result-box bg-yellow-50 p-4 rounded-xl flex justify-between items-center border border-yellow-200">
+<span class="text-sm font-medium text-gray-700">⚡ Waktu Pengisian (AC/DC):</span>
+<span id="result-time" class="text-xl font-extrabold text-yellow-700">0 jam 0 menit</span>
+</div>
+
+<div class="result-box bg-blue-50 p-4 rounded-xl flex justify-between items-center border border-blue-200">
+<span class="text-sm font-medium text-gray-700">🗺️ Biaya per Kilometer (Operasional):</span>
+<span id="result-cost-per-km" class="text-xl font-extrabold text-blue-700">Rp 0/km</span>
+</div>
+</div>
+</div>
+<!-- Warning/Error Message Box -->
+<div id="error-message" class="hidden mt-4 bg-red-100 border border-red-400 text-red-700 px-4 py-3 rounded-xl" role="alert">
+<p class="font-bold">Kesalahan Input:</p>
+<p class="text-sm" id="error-text"></p>
+</div>
+</div>
+
+<!-- Battery Care Tips Section -->
+<div class="card p-6 sm:p-8 mt-6">
+<h2 class="text-xl font-semibold mb-4 text-gray-800 byd-text-color border-b pb-3">Perawatan Baterai BYD Blade (LFP)</h2>
+<div class="space-y-3 text-gray-700">
+<p class="font-bold">Teknologi Baterai LFP (Lithium Iron Phosphate) yang digunakan BYD sangat kuat, namun tetap memerlukan perawatan agar usia pakainya maksimal. Berikut tips pentingnya:</p>
+
+<ul class="list-disc list-inside space-y-2 ml-4">
+<li><strong class="text-byd-color">Jaga Kondisi SOC Harian:</strong> Untuk penggunaan harian, usahakan tingkat pengisian **State of Charge (SOC)** berada di antara **20% hingga 80%** atau **90%**. Pengisian penuh 100% sebaiknya hanya dilakukan menjelang perjalanan jauh.</li>
+<li><strong class="text-byd-color">Prioritaskan Pengisian AC (Slow Charging):</strong> Gunakan *home charging* (AC) sesering mungkin. Pengisian lambat menghasilkan lebih sedikit panas, yang sangat baik untuk menjaga kesehatan sel baterai jangka panjang.</li>
+<li><strong class="text-byd-color">Batasi DC Fast Charging:</strong> Pengisian cepat **(DC)** boleh digunakan, tetapi jangan jadikan kebiasaan harian. Panas berlebih dari *fast charging* yang terlalu sering dapat mempercepat degradasi.</li>
+<li><strong class="text-byd-color">Hindari Pengosongan Total:</strong> Jangan biarkan baterai turun di bawah **20%** terlalu sering. Baterai LFP memang lebih toleran terhadap pengosongan rendah, namun tetap ada batasnya.</li>
+<li><strong class="text-byd-color">Parkir di Tempat Sejuk:</strong> Paparan suhu ekstrem (terutama panas terik) dapat merusak baterai. Selalu usahakan parkir di tempat yang teduh.</li>
+</ul>
+</div>
+</div>
+
+<!-- Contact Info Section (BARU) -->
+<div class="card p-6 sm:p-8 mt-6">
+<h2 class="text-xl font-semibold mb-4 text-gray-800 byd-text-color border-b pb-3">Informasi Kontak & Layanan</h2>
+<div class="space-y-3 text-gray-700">
+<p class="font-bold text-lg">Hubungi Sales Specialist Kami:</p>
+
+<div class="flex items-center space-x-3">
+<svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6 text-green-600" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+<path stroke-linecap="round" stroke-linejoin="round" d="M3 5a2 2 0 012-2h3.28a1 1 0 01.948.684l1.498 4.493a1 1 0 01-.502 1.21l-2.257 1.13a11.042 11.042 0 005.516 5.516l1.13-2.257a1 1 0 011.21-.502l4.493 1.498a1 1 0 01.684.949V19a2 2 0 01-2 2h-1C9.716 21 3 14.284 3 6V5z" />
+</svg>
+<span class="font-medium">Sales Awi: <a href="tel:082259452349" class="text-blue-600 hover:underline">0822 5945 2349</a></span>
+</div>
+
+<div class="flex items-start space-x-3">
+<svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6 text-red-600 flex-shrink-0 mt-1" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+<path stroke-linecap="round" stroke-linejoin="round" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" />
+<path stroke-linecap="round" stroke-linejoin="round" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z" />
+</svg>
+<span class="font-medium">BYD HAKA AUTO KAREBOSI</span>
+</div>
+</div>
+</div>
+<!-- End Contact Info Section -->
+
+</div>
+
+<script>
+// Data Mobil BYD berdasarkan brosur yang diunggah
+const CAR_DATA = {
+// Data BYD Atto 1 dari FA FLYER ATTO 1 FINAL B.pdf
+'atto1_dynamic': { capacity: 30.08, range: 300 }, // Atto 1 Dynamic (Standard Range)
+'atto1_premium': { capacity: 38.68, range: 380 }, // Atto 1 Premium (Long Range)
+
+// Data model yang sudah ada
+'atto3_superior': { capacity: 60.48, range: 480 }, // Atto 3 Superior
+'atto3_advanced': { capacity: 49.92, range: 410 }, // Atto 3 Advanced
+
+'dolphin_premium': { capacity: 60.48, range: 490 }, // Dolphin Premium Extended Range
+'dolphin_dynamic': { capacity: 44.9, range: 410 }, // Dolphin Dynamic Standard Range
+
+'seal_performance': { capacity: 82.56, range: 650 }, // Seal Extended Range RWD/AWD (mengacu ke 82.56 kWh)
+
+'sealion7_premium': { capacity: 82.56, range: 567 }, // Seal Lion 7 Premium (NEDC)
+'sealion7_performance': { capacity: 82.56, range: 542 }, // Seal Lion 7 Performance (NEDC)
+
+'denzad9_adv_fwd': { capacity: 103.36, range: 600 }, // DENZA D9 Advanced FWD (NEDC)
+
+'byd_m6_superior': { capacity: 71.8, range: 530 } // BYD M6 Superior (NEDC)
+};
+
+// Faktor Efisiensi Pengisian (Charging Loss). Umumnya 15% kerugian -> Faktor 1.15
+const EFFICIENCY_FACTOR = 1.15; // Diterapkan untuk semua perhitungan
+
+// Fungsi untuk memformat angka menjadi format Rupiah
+const formatRupiah = (number) => {
+return new Intl.NumberFormat('id-ID', {
+style: 'currency',
+currency: 'IDR',
+minimumFractionDigits: 2,
+maximumFractionDigits: 2
+}).format(number);
+};
+
+// Fungsi untuk mengatur visibilitas kolom tarif dan daya charger
+function toggleInputs() {
+const chargeSource = document.getElementById('charge-source').value;
+
+// Kolom Tarif
+const homeRateGroup = document.getElementById('home-rate-group');
+const spkluRateGroup = document.getElementById('spklu-rate-group');
+
+// Kolom Daya Charger
+const homePowerGroup = document.getElementById('home-power-group');
+const spkluPowerGroup = document.getElementById('spklu-power-group');
+
+if (chargeSource === 'home') {
+homeRateGroup.classList.remove('hidden');
+spkluRateGroup.classList.add('hidden');
+homePowerGroup.classList.remove('hidden');
+spkluPowerGroup.classList.add('hidden');
+} else { // spklu
+homeRateGroup.classList.add('hidden');
+spkluRateGroup.classList.remove('hidden');
+homePowerGroup.classList.add('hidden');
+spkluPowerGroup.classList.remove('hidden');
+}
+}
+
+// Fungsi untuk memperbarui data input saat model mobil dipilih
+function updateCarData() {
+const selectedModel = document.getElementById('car-model').value;
+const capacityInput = document.getElementById('capacity');
+const rangeInput = document.getElementById('range');
+
+if (CAR_DATA[selectedModel]) {
+const data = CAR_DATA[selectedModel];
+capacityInput.value = data.capacity;
+rangeInput.value = data.range;
+}
+
+// Sembunyikan hasil perhitungan saat model diubah, memaksa user mengklik Hitung Sekarang
+document.getElementById('results').classList.add('hidden');
+}
+
+// Fungsi utama untuk menjalankan perhitungan
+function calculateBatteryData() {
+// Pastikan kolom tarif dan daya charger yang relevan ditampilkan/disembunyikan
+toggleInputs();
+
+// 1. Ambil nilai input
+const capacity = parseFloat(document.getElementById('capacity').value);
+const rateHome = parseFloat(document.getElementById('rate-home').value);
+const rateSPKLU = parseFloat(document.getElementById('rate-spklu').value);
+const chargeSource = document.getElementById('charge-source').value;
+const powerHome = parseFloat(document.getElementById('charger-power-home').value);
+const powerSPKLU = parseFloat(document.getElementById('charger-power-spklu').value);
+
+const range = parseFloat(document.getElementById('range').value);
+const startPercent = parseFloat(document.getElementById('charge_percent_start').value);
+const endPercent = parseFloat(document.getElementById('charge_percent_end').value);
+
+const errorDiv = document.getElementById('error-message');
+const errorText = document.getElementById('error-text');
+const resultsDiv = document.getElementById('results'); // Ambil elemen hasil
+
+// Tentukan Tarif dan Daya Charger yang digunakan
+const currentRate = chargeSource === 'home' ? rateHome : rateSPKLU;
+const currentPower = chargeSource === 'home' ? powerHome : powerSPKLU;
+
+// 2. Validasi Input
+if (isNaN(capacity) || isNaN(currentRate) || isNaN(range) || isNaN(startPercent) || isNaN(endPercent) || isNaN(currentPower) || capacity <= 0 || range <= 0 || currentPower <= 0) {
+errorText.textContent = "Pastikan semua kolom diisi dengan angka yang valid dan Daya Charger lebih besar dari nol.";
+errorDiv.classList.remove('hidden');
+resultsDiv.classList.add('hidden'); // Sembunyikan hasil jika ada error
+document.getElementById('result-energy-charged').textContent = "0.00 kWh";
+document.getElementById('result-cost').textContent = "Rp 0";
+document.getElementById('result-time').textContent = "0 jam 0 menit";
+document.getElementById('result-cost-per-km').textContent = "Rp 0/km";
+return;
+}
+
+if (startPercent < 0 || endPercent > 100 || startPercent >= endPercent) {
+errorText.textContent = "Persentase isi ulang harus valid (Mulai < Selesai, dan antara 0-100%).";
+errorDiv.classList.remove('hidden');
+resultsDiv.classList.add('hidden');
+return;
+}
+
+if (currentRate <= 0) {
+errorText.textContent = "Tarif listrik yang dipilih harus lebih besar dari nol.";
+errorDiv.classList.remove('hidden');
+resultsDiv.classList.add('hidden');
+return;
+}
+
+// Validasi berhasil
+errorDiv.classList.add('hidden');
+resultsDiv.classList.remove('hidden'); // TAMPILKAN hasil di sini
+
+// 3. Hitung Persentase Isi Ulang (sebagai faktor 0.0 - 1.0)
+const chargeDelta = (endPercent - startPercent) / 100;
+
+// --- X. Hitung Energi yang Diisi (Net) ---
+const energyCharged = capacity * chargeDelta;
+
+// --- A. Hitung Biaya Pengisian ---
+// Total Cost dihitung berdasarkan Energi Net + Charging Loss (Faktor Efisiensi)
+const energyWithLoss = energyCharged * EFFICIENCY_FACTOR;
+const totalCost = energyWithLoss * currentRate;
+
+// --- B. Hitung Waktu Pengisian ---
+// Waktu dihitung berdasarkan Energi Net + Charging Loss dibagi Daya Charger
+const timeHours = energyWithLoss / currentPower;
+
+// --- C. Hitung Biaya per Kilometer (Operasional) ---
+// Biaya per Km dihitung berdasarkan pengisian penuh (0% ke 100%) menggunakan TARIF YANG DIPILIH + Loss.
+const fullChargeCost = capacity * currentRate * EFFICIENCY_FACTOR;
+const costPerKm = fullChargeCost / range;
+
+// 4. Update UI
+document.getElementById('charge-span-text').textContent = `${startPercent}% ke ${endPercent}% (${chargeSource.toUpperCase()})`;
+
+document.getElementById('result-energy-charged').textContent = `${energyCharged.toFixed(2)} kWh`; // Tampilkan energi net
+document.getElementById('result-cost').textContent = formatRupiah(totalCost);
+
+// Konversi waktu dari jam float ke jam & menit
+const hours = Math.floor(timeHours);
+const minutes = Math.round((timeHours - hours) * 60);
+document.getElementById('result-time').textContent = `${hours} jam ${minutes} menit`;
+
+document.getElementById('result-cost-per-km').textContent = `${formatRupiah(costPerKm).replace('Rp', 'Rp ')}/km`;
+}
+
+// Jalankan saat halaman dimuat
+window.onload = function() {
+// Set nilai default (Atto 3 Superior) saat pertama kali dimuat
+document.getElementById('car-model').value = 'atto3_superior';
+
+// Panggil updateCarData untuk mengisi Kapasitas/Range, dan memastikan hasil tersembunyi
+updateCarData();
+
+// Pastikan input tarif/charger yang benar ditampilkan (Home default)
+toggleInputs();
+};
+</script>
+</body>
+</html>
+
